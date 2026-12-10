@@ -23,6 +23,7 @@
         font-size:clamp(34px,4.4vw,66px);line-height:1.05;color:var(--ink);letter-spacing:.01em;pointer-events:none}
   .field.flow .frag{position:relative;left:auto;top:auto;margin:0 0 9vh;padding-left:var(--fx,0);white-space:normal}
   .poem.intro p{margin:0 0 1.1em;opacity:1}
+  .poem.intro .dim{opacity:.5}
   /* phones: one poster after another */
   .field.flow .card{position:relative;left:auto;top:auto;width:100%;margin:0 0 9vh}
   .field.flow{padding-top:8vh;padding-bottom:8vh;max-width:460px}
@@ -78,7 +79,20 @@ const INTRO = [
 ];
 MEMES.unshift({ img: 'introduction.jpg', alt: 'Introduction', r: -2, _n: 0, intro: true });
 const storyFor = storyHTML;
-storyHTML = m => m.intro ? `<div class="poem intro">${INTRO.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : storyFor(m);
+/* in the introduction everything is dimmed except these two sentences */
+const INTRO_KEEP = [
+  "“Loneliness doesn't come from being alone. It comes from being unable to communicate what's important to you” is a project dedicated to disabled or chronically ill people and their friends and families to learn about the failed interactions between the able-bodied and disabled, using humor as the binding medium.",
+  "Considering that most disabled people have a hard time finding others like them in real life, the memes–despite being extremely unserious and exclusively digital–might be the closest thing they’ve ever encountered to a communion of disabled."
+];
+const introPara = t => {
+  let out = '', pos = 0;
+  INTRO_KEEP.forEach(k => { const at = t.indexOf(k); if (at < pos) return;
+    if (at > pos) out += `<span class="dim">${esc(t.slice(pos, at))}</span>`;
+    out += esc(k); pos = at + k.length; });
+  if (pos < t.length) out += `<span class="dim">${esc(t.slice(pos))}</span>`;
+  return `<p>${out}</p>`;
+};
+storyHTML = m => m.intro ? `<div class="poem intro">${INTRO.map(introPara).join('')}</div>` : storyFor(m);
 
 const $ = id => document.getElementById(id);
 const field = $('field'), lift = $('lift'), flipper = $('flipper'), scrim = $('scrim'), foot = $('foot');
