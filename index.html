@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sick Woman Theory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=83">
+<style>
+  /* ---------- the wall: memes pinned up like posters, lots of bare wall between ---------- */
+  .field{position:relative;max-width:1400px;margin:0 auto;padding:0 clamp(18px,4vw,56px)}
+  .card{appearance:none;border:0;padding:0;background:none;cursor:pointer;
+        position:absolute;left:var(--x);top:var(--y);width:var(--w);z-index:var(--z,1);rotate:var(--r,0deg);
+        filter:drop-shadow(0 6px 14px rgba(40,30,20,.16));
+        transition:rotate .6s ease, translate .6s ease, filter .6s ease}
+  .card img{display:block;width:100%;height:auto}
+  .card:hover,.card:focus-visible{z-index:50;rotate:0deg;translate:0 -6px;filter:drop-shadow(0 14px 26px rgba(40,30,20,.24));outline:none}
+  .card:focus-visible{outline:2px solid var(--ink);outline-offset:6px}
+  .card.away{visibility:hidden}
+  /* the sentence, broken up and left on the wall between the posters */
+  .frag{position:absolute;left:var(--x);top:var(--y);margin:0;z-index:0;white-space:nowrap;
+        font-size:clamp(34px,4.4vw,66px);line-height:1.05;color:var(--ink);letter-spacing:.01em;pointer-events:none}
+  .field.flow .frag{position:relative;left:auto;top:auto;margin:0 0 9vh;padding-left:var(--fx,0);white-space:normal}
+  /* phones: one poster after another */
+  .field.flow .card{position:relative;left:auto;top:auto;width:100%;margin:0 0 9vh}
+  .field.flow{padding-top:8vh;padding-bottom:8vh;max-width:460px}
+
+  /* ---------- a lifted meme: grows, turns over, opens into its text ---------- */
+  .scrim{position:fixed;inset:0;z-index:20;background:rgba(242,237,228,.86);backdrop-filter:blur(3px);
+         opacity:0;pointer-events:none;transition:opacity .5s ease}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .lift{position:fixed;z-index:21;perspective:2400px;transform-origin:50% 50%;display:none}
+  .lift.on{display:block}
+  .flipper{position:absolute;inset:0;transform-style:preserve-3d}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .front{cursor:pointer}
+  .front img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 18px 40px rgba(40,30,20,.25))}
+  .back{background:var(--card);transform:rotateY(180deg);display:flex;flex-direction:column;
+        box-shadow:0 18px 60px rgba(40,30,20,.2)}
+  .back .story{flex:1;overflow-y:auto;padding:clamp(40px,6vw,72px) clamp(28px,5vw,64px) 24px;
+               font-size:clamp(1.3rem,1.7vw,1.5rem);line-height:1.45;
+               display:flex;flex-direction:column;justify-content:safe center}
+  .back .close{position:absolute;top:10px;right:12px;z-index:2}
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;
+        padding:10px clamp(18px,3vw,36px) 18px;
+        opacity:0;translate:0 14px;transition:opacity .5s ease, translate .5s ease}
+  .foot.on{opacity:1;translate:0 0}
+
+</style>
+</head>
+<body>
+
+<main class="field" id="field" aria-label="Memes. Select one to turn it over."></main>
+
+<div class="scrim" id="scrim"></div>
+<div class="lift" id="lift" role="dialog" aria-modal="true" aria-label="The words on the back">
+  <div class="flipper" id="flipper">
+    <div class="face front"><img id="frontImg" alt=""></div>
+    <div class="face back">
+      <button class="ui close" id="close">close</button>
+      <div class="story" id="story"></div>
+      <div class="foot" id="foot">
+        <button class="ui" id="turn">turn over</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js?v=89"></script>
+<script>
+const $ = id => document.getElementById(id);
+const field = $('field'), lift = $('lift'), flipper = $('flipper'), scrim = $('scrim'), foot = $('foot');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = ms => reduce ? 0 : ms;
+
+/* "loneliness doesn't come from being alone. it comes from being unable to communicate what's important to you." */
+const FRAGS = ['loneliness', 'doesn’t come', 'from being alone.', 'it comes', 'from being unable', 'to communicate', 'what’s important', 'to you.'];
+const fragAfter = k => Math.round((k + 1) * MEMES.length / (FRAGS.length + 1)) - 1;   // which card each piece follows (phone order)
+field.innerHTML = MEMES.map((m, i) =>
+  `<button class="card" data-i="${i}" aria-label="${esc(m.alt)}" style="--r:${m.r}deg"><img src="memes/${m.img}?v=2" alt=""></button>` +
+  FRAGS.map((f, k) => fragAfter(k) === i ? `<p class="frag" data-k="${k}" style="--fx:${(rnd(k + 200, 1) * 45).toFixed(0)}%">${f}</p>` : '').join('')).join('');
+
+/* Pin each meme to the wall. Most keep clear of the others with bare wall around them;
+   about one in four is allowed to slide a little over a neighbour. Seeded, so the wall stays the same. */
+function pin(){
+  const cards = [...field.querySelectorAll('.card')];
+  const W = field.clientWidth - parseFloat(getComputedStyle(field).paddingLeft) * 2;
+  if (innerWidth < 700){ field.classList.add('flow'); field.style.height = ''; return; }
+  field.classList.remove('flow');
+  const placed = [], air = W * 0.075;
+  let floor = innerHeight * 0.1;                          // where the search for the next spot starts
+  cards.forEach((card, i) => {
+    const n = MEMES[i]._n, img = card.querySelector('img');
+    const a = (img.naturalHeight / img.naturalWidth) || 1;
+    const w = W * (0.22 + rnd(n, 21) * 0.12);             // 22–34% of the wall
+    const h = w * a;
+    const overlapper = rnd(n, 22) < 0.22;
+    /* clear: bare wall of at least `air` all round. overlapper: slides over exactly one poster, a little, clear of the rest */
+    const hit = (x, y, p, pad) => Math.min(x + w + pad, p.x + p.w) - Math.max(x - pad, p.x) > 0
+                                 && Math.min(y + h + pad, p.y + p.h) - Math.max(y - pad, p.y) > 0;
+    const fits = (x, y) => {
+      const near = placed.filter(p => hit(x, y, p, air));
+      if (!overlapper) return near.length === 0;
+      if (near.length !== 1) return false;
+      const p = near[0];
+      const ox = Math.min(x + w, p.x + p.w) - Math.max(x, p.x), oy = Math.min(y + h, p.y + p.h) - Math.max(y, p.y);
+      return ox > 0 && oy > 0 && (ox * oy) / Math.min(w * h, p.w * p.h) < 0.13;
+    };
+    let spot = null;
+    for (let y = floor, tries = 0; !spot && tries < 400; y += h * 0.08, tries++){
+      for (let k = 0; k < 6 && !spot; k++){
+        const x = rnd(n, 30 + k + tries) * (W - w);
+        if (fits(x, y)) spot = { x, y };
+      }
+    }
+    if (!spot) spot = { x: rnd(n, 23) * (W - w), y: Math.max(...placed.map(p => p.y + p.h)) + air };
+    placed.push({ x: spot.x, y: spot.y, w, h, r: (MEMES[i].r || 0) * Math.PI / 180 });
+    floor = Math.max(innerHeight * 0.1, spot.y - h * 0.6);
+    card.style.setProperty('--x', (spot.x + parseFloat(getComputedStyle(field).paddingLeft)) + 'px');
+    card.style.setProperty('--y', spot.y + 'px');
+    card.style.setProperty('--w', w + 'px');
+    card.style.setProperty('--z', overlapper ? 3 : 1);
+  });
+  const bottom = Math.max(...placed.map(p => p.y + p.h));
+  field.style.height = (bottom + innerHeight * 0.18) + 'px';
+  /* the sentence: one piece per stretch of wall, top to bottom, in bare space clear of every poster */
+  const top = innerHeight * 0.1;
+  field.querySelectorAll('.frag').forEach(el => {
+    const k = +el.dataset.k, fw = el.offsetWidth, fh = el.offsetHeight;
+    const band = (bottom - top) / FRAGS.length, y0 = top + band * k;
+    /* widths of the first and last letter: a poster may reach over one end of a piece,
+       never further than half of that end letter */
+    const tn = el.firstChild, rg = document.createRange(), cw = i => { rg.setStart(tn, i); rg.setEnd(tn, i + 1); return rg.getBoundingClientRect().width; };
+    const lim0 = cw(0) * 0.5, lim1 = cw(tn.length - 1) * 0.5;
+    /* where a tilted poster's edges actually fall along a horizontal line at height Y (null if it misses the line) */
+    const span = (p, Y) => {
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2, c = Math.cos(p.r), s = Math.sin(p.r);
+      const pts = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u, v]) => [cx + u * p.w / 2 * c - v * p.h / 2 * s, cy + u * p.w / 2 * s + v * p.h / 2 * c]);
+      const xs = [];
+      for (let j = 0; j < 4; j++){ const [x1, y1] = pts[j], [x2, y2] = pts[(j + 1) % 4];
+        if ((y1 - Y) * (y2 - Y) <= 0 && y1 !== y2) xs.push(x1 + (Y - y1) / (y2 - y1) * (x2 - x1)); }
+      return xs.length ? [Math.min(...xs), Math.max(...xs)] : null;
+    };
+    /* how far posters reach into the piece: { n: posters touching, bite: deepest reach in px, ok: only over one end } */
+    const reach = (x, y) => {
+      let n = 0, ok = true, bite = 0;
+      placed.forEach(p => {
+        let L = Infinity, R = -Infinity;
+        for (let j = 0; j <= 6; j++){ const sp = span(p, y + fh * (0.12 + 0.76 * j / 6)); if (sp){ L = Math.min(L, sp[0]); R = Math.max(R, sp[1]); } }
+        if (R <= x || L >= x + fw) return;              // misses the letters
+        n++;
+        if (L > x + fw - lim1 && R >= x + fw) bite = Math.max(bite, (x + fw - L) / lim1);       // over the last letter, from the right
+        else if (R < x + lim0 && L <= x) bite = Math.max(bite, (R - x) / lim0);                 // over the first letter, from the left
+        else ok = false;
+      });
+      return { n, ok: ok && n <= 1, bite };
+    };
+    /* "loneliness" stays clear. the rest look first for a poster nicking one end letter, then settle for clear wall */
+    const clear = (x, y, t) => { const q = reach(x, y);
+      if (k === 0 || t >= 500) return q.n === 0;
+      return q.ok && q.n === 1 && q.bite >= 0.4; };
+    let spot = null;
+    for (let t = 0; t < 1400 && !spot; t++){
+      const g = t % 500;
+      const grow = t >= 1000 ? band * 1.5 : g < 300 ? 0 : band * (g < 420 ? 0.4 : 0.8);   // nothing in its own stretch: look further above and below
+      const x = rnd(k + 200, 10 + t) * (W - fw), y = Math.max(top, y0 - grow + rnd(k + 200, 900 + t) * (band + 2 * grow - fh));
+      if (clear(x, y, t)) spot = { x, y };
+    }
+    if (!spot) spot = { x: rnd(k + 200, 5) * (W - fw), y: y0 };   // (never seen) no bare wall anywhere near: sit behind the posters
+    el.style.setProperty('--x', (spot.x + parseFloat(getComputedStyle(field).paddingLeft)) + 'px');
+    el.style.setProperty('--y', spot.y + 'px');
+  });
+}
+Promise.all([document.fonts.ready, ...[...field.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))])
+  .then(pin);
+let pinT; addEventListener('resize', () => { clearTimeout(pinT); pinT = setTimeout(() => { if (!cur) pin(); }, 150); });
+
+let cur = null;           // { tile, aspect, tilt }
+let showingBack = false;
+
+const imgBox = a => { let W = Math.min(620, innerWidth - 48, (innerHeight - 80) * a); const H = W / a;
+  return { W, H, x: (innerWidth - W) / 2, y: (innerHeight - H) / 2 }; };
+const txtBox = () => { const W = Math.min(720, innerWidth - 32); const H = Math.min(Math.max(W * 1.1, 480), innerHeight - 40);
+  return { W, H, x: (innerWidth - W) / 2, y: (innerHeight - H) / 2 }; };
+const css = f => ({ left: f.x + 'px', top: f.y + 'px', width: f.W + 'px', height: f.H + 'px' });
+function setBox(f, ms){
+  const from = { left: lift.style.left, top: lift.style.top, width: lift.style.width, height: lift.style.height };
+  Object.assign(lift.style, css(f));
+  if (ms && from.width) lift.animate([from, css(f)], { duration: T(ms), easing: 'cubic-bezier(.4,.1,.2,1)' });
+}
+function fromTransform(tile, f, tilt){
+  const r = tile.getBoundingClientRect();
+  const dx = r.left + r.width / 2 - (f.x + f.W / 2), dy = r.top + r.height / 2 - (f.y + f.H / 2);
+  return `translate(${dx}px, ${dy}px) scale(${tile.offsetWidth / f.W}) rotate(${tilt}deg)`;
+}
+/* turn to the words (back) or to the meme (front); the box opens out or closes in with it */
+function turn(back, ms){
+  showingBack = back;
+  flipper.animate([{ transform: flipper.style.transform || 'rotateY(0deg)' },
+                   { transform: back ? 'rotateY(180deg)' : 'rotateY(0deg)' }],
+                  { duration: T(ms), easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' });
+  flipper.style.transform = back ? 'rotateY(180deg)' : 'rotateY(0deg)';
+  setTimeout(() => setBox(back ? txtBox() : imgBox(cur.aspect), ms * .7), T(back ? ms * .35 : 0));
+  $('turn').textContent = back ? 'turn over' : 'turn back to the words';
+}
+
+function open(i){
+  const m = MEMES[i], tile = field.querySelector(`.card[data-i="${i}"]`);
+  const aspect = tile.offsetWidth / tile.offsetHeight, f = imgBox(aspect);
+  $('frontImg').src = 'memes/' + m.img + '?v=2'; $('frontImg').alt = m.alt;
+  $('story').innerHTML = storyHTML(m); $('story').scrollTop = 0;
+  lift.getAnimations().forEach(a => a.cancel()); flipper.getAnimations().forEach(a => a.cancel());
+  lift.style.width = ''; setBox(f, 0);
+  flipper.style.transform = 'rotateY(0deg)';
+  foot.classList.remove('on');
+  lift.classList.add('on'); scrim.classList.add('on'); tile.classList.add('away');
+  cur = { tile, aspect, tilt: m.r };
+  lift.animate([{ transform: fromTransform(tile, f, m.r) }, { transform: 'none' }],
+               { duration: T(650), easing: 'cubic-bezier(.3,.7,.2,1)' });
+  setTimeout(() => turn(true, 1000), T(450));
+  setTimeout(() => { foot.classList.add('on'); $('close').focus({ preventScroll: true }); }, T(1400));
+}
+
+function close(){
+  if (!cur) return;
+  const c = cur; cur = null;
+  foot.classList.remove('on'); scrim.classList.remove('on');
+  const fly = () => {
+    const f = imgBox(c.aspect); setBox(f, 0);
+    const a = lift.animate([{ transform: 'none' }, { transform: fromTransform(c.tile, f, c.tilt) }],
+                           { duration: T(600), easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    const done = () => { lift.classList.remove('on'); c.tile.classList.remove('away'); c.tile.focus({ preventScroll: true }); };
+    reduce ? done() : (a.onfinish = done);
+  };
+  if (showingBack){ cur = c; turn(false, 700); cur = null; setTimeout(fly, T(720)); } else fly();
+}
+
+field.addEventListener('click', e => { const b = e.target.closest('.card'); if (b && !cur) open(+b.dataset.i); });
+$('close').addEventListener('click', close);
+scrim.addEventListener('click', close);
+$('turn').addEventListener('click', () => turn(!showingBack, 900));
+document.querySelector('.front').addEventListener('click', () => { if (cur && !showingBack) turn(true, 900); });
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+addEventListener('resize', () => { if (cur) setBox(showingBack ? txtBox() : imgBox(cur.aspect), 0); });
+</script>
+</body>
+</html>

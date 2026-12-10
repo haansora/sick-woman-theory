@@ -1,0 +1,37 @@
+/* Shared styles — Sick Woman Theory.
+   IM Fell English throughout. Body text upright; italics only for small controls. */
+:root{
+  --paper:#f2ede4; --paper-2:#ece6db; --card:#f8f4ec;
+  --ink:#1f1c18; --soft:#7a7268;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:"IM Fell English",Georgia,serif;font-style:normal;overflow-x:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+
+/* small secondary controls: italic */
+.ui{appearance:none;border:0;background:none;cursor:pointer;font-style:italic;font-size:1.2rem;
+    color:var(--soft);padding:6px 10px;text-decoration:none}
+.ui:hover,.ui:focus-visible{color:var(--ink);text-decoration:underline;outline:none}
+
+/* ---------- the text, set loosely, line by line ---------- */
+.poem p{margin:0;font-style:normal}
+.poem .pl{margin-left:var(--in,0);max-width:calc(var(--w,100%) - var(--in,0%))}
+.poem .pl + .pl{margin-top:.55em}
+.poem .pl.gap{margin-top:1.4em}
+.poem .pt{margin:0 0 .9em var(--in,0);font-size:1.22em;line-height:1.3;max-width:88%}
+.verse{margin-left:var(--off,0)}
+.verse + .verse{margin-top:2.6em}
+
+/* ---------- pacing: lifted phrases and quiet asides ---------- */
+.poem .pl{margin-top:.5em}
+.poem .pop{font-size:var(--s,2em);line-height:1.08;letter-spacing:-.01em;margin:.55em 0 .5em var(--in,0);max-width:calc(96% - var(--in,0%))}
+.poem .pop.r{text-align:right;margin-left:auto;margin-right:var(--in,0);max-width:88%}
+.poem .hush{font-size:1em;color:var(--ink);opacity:.28;margin:.7em 0 .7em var(--in,0);max-width:calc(100% - var(--in,0%))}
+.poem .br{display:block;height:1em}
+
+/* pacing by tone: everything dims except the one phrase */
+.poem .pl,.poem .pt{opacity:.5}
+.poem .on{opacity:1;margin:.6em 0 .6em var(--in,0);max-width:calc(96% - var(--in,0%))}
+.poem .pt.on{opacity:1}
