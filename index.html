@@ -22,6 +22,7 @@
   .frag{position:absolute;left:var(--x);top:var(--y);margin:0;z-index:0;white-space:nowrap;
         font-size:clamp(34px,4.4vw,66px);line-height:1.05;color:var(--ink);letter-spacing:.01em;pointer-events:none}
   .field.flow .frag{position:relative;left:auto;top:auto;margin:0 0 9vh;padding-left:var(--fx,0);white-space:normal}
+  .poem.intro p{margin:0 0 1.1em;opacity:1}
   /* phones: one poster after another */
   .field.flow .card{position:relative;left:auto;top:auto;width:100%;margin:0 0 9vh}
   .field.flow{padding-top:8vh;padding-bottom:8vh;max-width:460px}
@@ -69,6 +70,16 @@
 
 <script src="data.js?v=89"></script>
 <script>
+/* the introduction: its own card, first on the wall; the back holds Sora's text instead of a story */
+const INTRO = [
+  "Having experienced chronic pain or illness–whatever you call it–for 6 years, I’ve hit the limit in my patience. The five stages of grief that’s been waiting to explode is out of its cage. Its rising emotions won’t boil down no matter how much I talk about it, to my family, my friends; no matter how many projects I make out of it, whether it’d be children’s book, artist’s book, website, game, and so much more… I’m dying to advertise my own suffering. Look at me, I can’t possibly announce it out louder that I am chronically ill. Then it hit me, I wanted attention.",
+  "I want to be validated by other people about my suffering and my emotions that surround it. Yet, it’s nearly impossible to receive that from people you love the most, because they can’t imagine what it’s like to be sick for such a long time.",
+  "“Loneliness doesn't come from being alone. It comes from being unable to communicate what's important to you” is a project dedicated to disabled or chronically ill people and their friends and families to learn about the failed interactions between the able-bodied and disabled, using humor as the binding medium. The website contains 37 meme cards about wrong things to say to a disabled person, the misunderstanding, or the loneliness of being bedridden. When clicked, the backside of each card illustrates an anecdotal evidence of the phenomenon from the select meme. If you’re able-bodied, you can laugh and immerse yourself in an otherwise intimidating experience. If you’re disabled, you can laugh and find comfort in the fact that you’re not the only one experiencing the isolation. The nice thing about memes is that they’re made by disabled people to relate to other disabled people. Considering that most disabled people have a hard time finding others like them in real life, the memes–despite being extremely unserious and exclusively digital–might be the closest thing they’ve ever encountered to a communion of disabled."
+];
+MEMES.unshift({ img: 'introduction.jpg', alt: 'Introduction', r: -2, _n: 0, intro: true });
+const storyFor = storyHTML;
+storyHTML = m => m.intro ? `<div class="poem intro">${INTRO.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : storyFor(m);
+
 const $ = id => document.getElementById(id);
 const field = $('field'), lift = $('lift'), flipper = $('flipper'), scrim = $('scrim'), foot = $('foot');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
